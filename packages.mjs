@@ -21,5 +21,10 @@ export function installOrgPackages(appDir, configPath) {
     for (const [name, cmd] of Object.entries(cfg.scripts ?? {})) {
       run(`npm pkg set "scripts.${name}=${cmd}"`);
     }
+
+    // Any other package.json field, e.g. { "engines.node": ">=22.0.0" }
+    for (const [key, value] of Object.entries(cfg.pkg ?? {})) {
+      run(`npm pkg set "${key}=${value}"`);
+    }
   }
 }

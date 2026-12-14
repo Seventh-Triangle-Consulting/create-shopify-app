@@ -1,24 +1,22 @@
-import { getATFromSQL } from "../middlewares/helpers.js";
+import shopify from "../shopify.js";
 import { shopifyClient } from "./shopifyClient.js";
 
 /**
  * Shopify auth — resolve an authenticated Admin GraphQL client for a shop.
  *
- * Reads the shop's access token from the SQLite session store and wraps it in a
- * `shopifyClient`. Use this from services/workers that run outside an embedded
- * admin request (no `res.locals.shopify.session`); request handlers behind
- * `validateAuthenticatedSession` can use the session directly instead.
+ * For services/workers that run outside an embedded admin request (no
+ * `res.locals.shopify.session`). Loads the shop's offline session and refreshes
+ * the access token first if it expires within 5 minutes, so the token is valid.
  */
 export const getClientForShop = async (shop) => {
-  const rows = await getATFromSQL();
-  const accessToken = rows.find((r) => r.shop === shop)?.accessToken;
-  if (!accessToken) {
+  const session = await shopify.ensureValidOfflineSession(shop);
+  if (!session?.accessToken) {
     throw new Error(`Access token not found for shop: ${shop}`);
   }
-  return shopifyClient(shop, accessToken);
+  return shopifyClient(session.shop, session.accessToken);
 };
 
 // Inside an admin request (behind validateAuthenticatedSession) the session is
-// already on res.locals.shopify.session — no SQLite lookup needed.
+// already on res.locals.shopify.session and already refreshed.
 export const getClientForSession = (session) =>
   shopifyClient(session.shop, session.accessToken);
