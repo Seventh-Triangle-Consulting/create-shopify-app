@@ -3,7 +3,7 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { patchIndex } from "./patch.mjs";
+import { patchIndex, patchToml } from "./patch.mjs";
 import { installOrgPackages } from "./packages.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -32,8 +32,9 @@ const appDir = path.resolve(created[0]);
 // 3. Copy org files (web/middlewares/...)
 fs.cpSync(path.join(here, "overlay"), appDir, { recursive: true, force: true });
 
-// 4. Wire the imports and other code into web/index.js
+// 4. Wire the imports and other code into web/index.js, and webhooks into shopify.app.toml
 patchIndex(appDir);
+patchToml(appDir);
 
 // 5. Install npm packages the org code needs (empty for now)
 installOrgPackages(appDir, path.join(here, "org.config.json"));

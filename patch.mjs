@@ -32,8 +32,14 @@ export function patchIndex(appDir) {
   src = insert(
     src,
     `import PrivacyWebhookHandlers from "./privacy.js";`,
-    `import globalErrorHandler from "./middlewares/globalErrorHandler.js";\nimport indexRouter from "./routes/indexRouter.js";\nimport { connectDB } from "./config/database.js";\n`,
+    `import globalErrorHandler from "./middlewares/globalErrorHandler.js";\nimport indexRouter from "./routes/indexRouter.js";\nimport proxyRouter from "./routes/proxyRouter.js";\nimport OrderWebhookHandlers from "./webhooks/orderWebhooks.js";\nimport { connectDB } from "./config/database.js";\n`,
     "after",
+  );
+
+  src = replace(
+    src,
+    `webhookHandlers: PrivacyWebhookHandlers`,
+    `webhookHandlers: { ...PrivacyWebhookHandlers, ...OrderWebhookHandlers }`,
   );
 
   // Express 5 rejects bare "*" in paths; app.use already matches everything under its path.
@@ -41,6 +47,13 @@ export function patchIndex(appDir) {
     src,
     `app.use("/api/*", shopify.validateAuthenticatedSession());`,
     `app.use("/api", shopify.validateAuthenticatedSession());`,
+  );
+  // Storefront proxy requests have no admin session, so mount before the session check.
+  src = insert(
+    src,
+    `app.use("/api", shopify.validateAuthenticatedSession());`,
+    `app.use("/api/proxy", proxyRouter);\n`,
+    "before",
   );
   src = replace(
     src,
@@ -61,6 +74,48 @@ export function patchIndex(appDir) {
     `// Org: central error handler for /api routes\napp.use("/api", globalErrorHandler);\n`,
     "before",
   );
+
+  fs.writeFileSync(file, src);
+}
+
+// Add webhook subscriptions, the app proxy and the scopes they need.
+export function patchToml(appDir) {
+  const file = path.join(appDir, "shopify.app.toml");
+  let src = fs.readFileSync(file, "utf8");
+  if (src.includes("orders/paid")) return; // already patched
+
+  const scopes = /^scopes = "([^"]*)"/m;
+  if (!scopes.test(src)) {
+    throw new Error("No scopes line in shopify.app.toml - update patch.mjs.");
+  }
+  src = src.replace(scopes, (_line, list) => {
+    const all = list.split(",").map((s) => s.trim()).filter(Boolean);
+    return `scopes = "${[...new Set([...all, "read_orders", "write_app_proxy"])].join(",")}"`;
+  });
+
+  if (!/^\[webhooks\]/m.test(src)) {
+    src = `${src.trimEnd()}\n\n[webhooks]\napi_version = "2026-10"\n`;
+  }
+
+  src = `${src.trimEnd()}
+
+# Handlers: web/webhooks/orderWebhooks.js (app/uninstalled is handled by the Shopify library)
+[[webhooks.subscriptions]]
+topics = ["app/uninstalled", "orders/paid", "orders/cancelled"]
+uri = "/api/webhooks"
+`;
+
+  // Subpath comes from the app name so two apps on one store don't clash (max 30 chars).
+  const subpath = path.basename(appDir).toLowerCase().replace(/[^a-z0-9_-]/g, "-").slice(0, 30);
+  if (!/^\[app_proxy\]/m.test(src)) {
+    src += `
+# Storefront: https://{shop}/apps/${subpath}/test -> web/routes/proxyRouter.js
+[app_proxy]
+url = "/api/proxy"
+prefix = "apps"
+subpath = "${subpath}"
+`;
+  }
 
   fs.writeFileSync(file, src);
 }
