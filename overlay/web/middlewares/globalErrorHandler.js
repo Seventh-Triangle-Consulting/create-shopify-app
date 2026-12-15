@@ -35,7 +35,7 @@ const sendError = (error, res) => {
     ];
     statusCode = 400;
     status = "fail";
-  } else if (error.errors && Array.isArray(error.errors)) {
+  } else if (Array.isArray(error.errors) && error.errors.length > 0) {
     errors = error.errors;
   } else {
     errors = [

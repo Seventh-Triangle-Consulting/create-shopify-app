@@ -36,6 +36,24 @@ export function patchIndex(appDir) {
     "after",
   );
 
+  // Outside /api and before all auth, so hosting platforms can call it.
+  src = insert(
+    src,
+    `const app = express();`,
+    `
+    app.get("/healthcheck", async (req, res) => {
+      console.log(
+        "================================================================",
+      );
+      console.log("health check triggered");
+      console.log(
+        "================================================================",
+      );
+      res.status(200).send("HealthCheck - OK!!!");
+    });`,
+    "after",
+  );
+
   src = replace(
     src,
     `webhookHandlers: PrivacyWebhookHandlers`,
