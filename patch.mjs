@@ -32,14 +32,14 @@ export function patchIndex(appDir) {
   src = insert(
     src,
     `import PrivacyWebhookHandlers from "./privacy.js";`,
-    `import globalErrorHandler from "./middlewares/globalErrorHandler.js";\nimport indexRouter from "./routes/indexRouter.js";\nimport proxyRouter from "./routes/proxyRouter.js";\nimport OrderWebhookHandlers from "./webhooks/orderWebhooks.js";\nimport { connectDB } from "./config/database.js";\n`,
+    `import globalErrorHandler from "./middlewares/globalErrorHandler.js";\nimport indexRouter from "./routes/indexRouter.js";\nimport proxyRouter from "./routes/proxyRouter.js";\nimport ProductWebhookHandlers from "./webhooks/productWebhooks.js";\nimport { connectDB } from "./config/database.js";\n`,
     "after",
   );
 
   src = replace(
     src,
     `webhookHandlers: PrivacyWebhookHandlers`,
-    `webhookHandlers: { ...PrivacyWebhookHandlers, ...OrderWebhookHandlers }`,
+    `webhookHandlers: { ...PrivacyWebhookHandlers, ...ProductWebhookHandlers }`,
   );
 
   // Express 5 rejects bare "*" in paths; app.use already matches everything under its path.
@@ -82,7 +82,7 @@ export function patchIndex(appDir) {
 export function patchToml(appDir) {
   const file = path.join(appDir, "shopify.app.toml");
   let src = fs.readFileSync(file, "utf8");
-  if (src.includes("orders/paid")) return; // already patched
+  if (src.includes("products/create")) return; // already patched
 
   const scopes = /^scopes = "([^"]*)"/m;
   if (!scopes.test(src)) {
@@ -90,7 +90,7 @@ export function patchToml(appDir) {
   }
   src = src.replace(scopes, (_line, list) => {
     const all = list.split(",").map((s) => s.trim()).filter(Boolean);
-    return `scopes = "${[...new Set([...all, "read_orders", "write_app_proxy"])].join(",")}"`;
+    return `scopes = "${[...new Set([...all, "write_app_proxy"])].join(",")}"`;
   });
 
   if (!/^\[webhooks\]/m.test(src)) {
@@ -99,9 +99,9 @@ export function patchToml(appDir) {
 
   src = `${src.trimEnd()}
 
-# Handlers: web/webhooks/orderWebhooks.js (app/uninstalled is handled by the Shopify library)
+# Handlers: web/webhooks/productWebhooks.js (app/uninstalled is handled by the Shopify library)
 [[webhooks.subscriptions]]
-topics = ["app/uninstalled", "orders/paid", "orders/cancelled"]
+topics = ["app/uninstalled", "products/create", "products/update"]
 uri = "/api/webhooks"
 `;
 
