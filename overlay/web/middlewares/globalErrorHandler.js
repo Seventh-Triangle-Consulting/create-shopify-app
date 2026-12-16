@@ -1,4 +1,3 @@
-// test log added
 import AppError from "./appError.js";
 
 const sendError = (error, res) => {

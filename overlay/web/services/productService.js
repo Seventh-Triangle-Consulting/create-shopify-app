@@ -1,6 +1,10 @@
-import { shopifyRequest, throwOnUserErrors } from "../utils/helpers.js";
+import {
+  buildProductSetInput,
+  shopifyRequest,
+  throwOnUserErrors,
+} from "../utils/helpers.js";
 import { GET_PRODUCTS } from "../utils/queries/productQueries.js";
-import { UPDATE_PRODUCT } from "../utils/mutations/productMutations.js";
+import { CREATE_PRODUCT, UPDATE_PRODUCT } from "../utils/mutations/productMutations.js";
 
 // Business logic only — no req/res or session here. The caller creates the client
 // (see clients/shopifyAuth.js), so the same service works in routes, webhooks and workers.
@@ -11,6 +15,16 @@ export const getProductsService = async (client, { limit, after, before }) => {
     products: data.products.edges.map(({ node }) => node),
     pageInfo: data.products.pageInfo,
   };
+};
+
+export const createProductService = async (client, body) => {
+  const { data } = await shopifyRequest(client, CREATE_PRODUCT, {
+    input: buildProductSetInput(body),
+  });
+  throwOnUserErrors("productSet", data.productSet.userErrors);
+
+  const { variants: created, ...product } = data.productSet.product;
+  return { ...product, variants: created.nodes };
 };
 
 export const updateProductService = async (client, id, changes) => {

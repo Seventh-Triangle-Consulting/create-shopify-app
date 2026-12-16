@@ -1,7 +1,11 @@
 import AppSuccess from "../middlewares/appSuccess.js";
 import { getClientForSession } from "../clients/shopifyAuth.js";
 import { catchAsync } from "../utils/helpers.js";
-import { getProductsService, updateProductService } from "../services/productService.js";
+import {
+  createProductService,
+  getProductsService,
+  updateProductService,
+} from "../services/productService.js";
 
 export const getProducts = catchAsync(async (req, res) => {
   const { limit = 10, after, before } = req.query;
@@ -18,6 +22,17 @@ export const getProducts = catchAsync(async (req, res) => {
   return new AppSuccess(res, {
     message: "Products fetched",
     data: { products, pageInfo },
+  });
+});
+
+export const createProduct = catchAsync(async (req, res) => {
+  const client = getClientForSession(res.locals.shopify.session);
+  const product = await createProductService(client, req.body);
+
+  return new AppSuccess(res, {
+    statusCode: 201,
+    message: "Product created",
+    data: { product },
   });
 });
 

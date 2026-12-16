@@ -4,8 +4,13 @@ import {
   validateQuery,
   validateRequest,
 } from "../../middlewares/validations.js";
-import { getProducts, updateProduct } from "../../controllers/productController.js";
 import {
+  createProduct,
+  getProducts,
+  updateProduct,
+} from "../../controllers/productController.js";
+import {
+  createProductBody,
   getProductsQuery,
   productIdParams,
   updateProductBody,
@@ -13,12 +18,17 @@ import {
 
 const router = Router();
 
-router.get("/", validateQuery(getProductsQuery), getProducts);
-router.patch(
-  "/:id",
-  validateParams(productIdParams),
-  validateRequest(updateProductBody),
-  updateProduct,
-);
+router
+  .route("/")
+  .get(validateQuery(getProductsQuery), getProducts)
+  .post(validateRequest(createProductBody), createProduct);
+
+router
+  .route("/:id")
+  .patch(
+    validateParams(productIdParams),
+    validateRequest(updateProductBody),
+    updateProduct,
+  );
 
 export default router;

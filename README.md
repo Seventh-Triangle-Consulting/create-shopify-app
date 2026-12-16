@@ -26,7 +26,7 @@ Use a short app name made of letters, numbers and hyphens. It also becomes the a
 
 ## What you get
 
-Everything we add to the template is in `web/`:
+Most of what we add to the template is in `web/`. The app proxy settings and the `write_app_proxy` scope are in `shopify.app.toml`.
 
 | Path | Purpose |
 |---|---|
@@ -43,6 +43,7 @@ Everything we add to the template is in `web/`:
 | Request | Where it is called from |
 |---|---|
 | `GET /api/v1/products?limit=5` | The embedded app, which needs an admin session |
+| `POST /api/v1/products` with `title`, `options` and `variants` | The embedded app, which needs an admin session |
 | `PATCH /api/v1/products/:id` with `title` and/or `status` | The embedded app, which needs an admin session |
 | `GET /apps/{subpath}/v1/test` on the storefront | The theme, through the app proxy |
 | `GET /api/healthcheck` | Your hosting platform, to check that the server is running |

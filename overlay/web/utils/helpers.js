@@ -32,3 +32,30 @@ export const shopifyRequest = async (client, query, variables = {}) => {
     throw error;
   }
 };
+
+// Turn a validated createProductBody into Shopify's ProductSetInput.
+export const buildProductSetInput = ({ description, images, options, variants, ...fields }) => ({
+  ...fields, // title, status, handle, tags and seo have the same names in Shopify
+  descriptionHtml: description,
+  files: images?.map((image) => {
+    const { url, alt } = typeof image === "string" ? { url: image } : image;
+    return { originalSource: url, alt, contentType: "IMAGE" };
+  }),
+  productOptions: options.map(({ name, values }) => ({
+    name,
+    values: values.map((value) => ({ name: value })),
+  })),
+  variants: variants.map((variant) => ({
+    optionValues: Object.entries(variant.options).map(([optionName, name]) => ({
+      optionName,
+      name,
+    })),
+    price: variant.price,
+    compareAtPrice: variant.compareAtPrice,
+    sku: variant.sku,
+    inventoryItem: {
+      requiresShipping: variant.requiresShipping,
+      measurement: variant.weight && { weight: variant.weight },
+    },
+  })),
+});
