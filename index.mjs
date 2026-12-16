@@ -7,18 +7,14 @@ import { patchIndex, patchToml } from "./patch.mjs";
 import { installOrgPackages } from "./packages.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const name = process.argv[2];
-if (!name) {
-  console.error("Usage: create-shopify-app <app-name>");
-  process.exit(1);
-}
+const name = process.argv[2]; // optional: without it, the Shopify CLI asks for the name
 
 // Remember folders that exist before, so we can spot the new one
 const before = new Set(fs.readdirSync("."));
 
 // 1. Shopify's latest Node template
 execSync(
-  `npm init @shopify/app@latest -- --template=node --name="${name}" --path=.`,
+  `npm init @shopify/app@latest -- --template=node --path=.${name ? ` --name="${name}"` : ""}`,
   { stdio: "inherit" }
 );
 

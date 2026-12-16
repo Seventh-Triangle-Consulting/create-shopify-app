@@ -36,21 +36,21 @@ export function patchIndex(appDir) {
     "after",
   );
 
-  // Outside /api and before all auth, so hosting platforms can call it.
+  // Before the /api session check, so hosting platforms can call it without logging in.
   src = insert(
     src,
     `const app = express();`,
     `
-    app.get("/healthcheck", async (req, res) => {
-      console.log(
-        "================================================================",
-      );
-      console.log("health check triggered");
-      console.log(
-        "================================================================",
-      );
-      res.status(200).send("HealthCheck - OK!!!");
-    });`,
+  app.get("/api/healthcheck", async (req, res) => {
+    console.log(
+      "================================================================",
+    );
+    console.log("health check triggered");
+    console.log(
+      "================================================================",
+    );
+    res.status(200).send("HealthCheck - OK!!!");
+  });`,
     "after",
   );
 
@@ -82,7 +82,7 @@ export function patchIndex(appDir) {
   src = insert(
     src,
     `app.use(express.json());`,
-    `app.use("/api/index", indexRouter);`,
+    `app.use("/api", indexRouter);`,
     "after",
   );
 
@@ -96,7 +96,7 @@ export function patchIndex(appDir) {
   fs.writeFileSync(file, src);
 }
 
-// Add webhook subscriptions, the app proxy and the scopes they need.
+// Add the app proxy, its scope and a commented-out webhook subscription.
 export function patchToml(appDir) {
   const file = path.join(appDir, "shopify.app.toml");
   let src = fs.readFileSync(file, "utf8");
@@ -117,17 +117,18 @@ export function patchToml(appDir) {
 
   src = `${src.trimEnd()}
 
-# Handlers: web/webhooks/productWebhooks.js (app/uninstalled is handled by the Shopify library)
-[[webhooks.subscriptions]]
-topics = ["app/uninstalled", "products/create", "products/update"]
-uri = "/api/webhooks"
+# Not active: the Shopify library already subscribes the handlers in web/webhooks/ after
+# each install. With both active, each webhook could arrive twice.
+# [[webhooks.subscriptions]]
+# topics = ["app/uninstalled", "products/create"]
+# uri = "/api/webhooks"
 `;
 
   // Subpath comes from the app name so two apps on one store don't clash (max 30 chars).
   const subpath = path.basename(appDir).toLowerCase().replace(/[^a-z0-9_-]/g, "-").slice(0, 30);
   if (!/^\[app_proxy\]/m.test(src)) {
     src += `
-# Storefront: https://{shop}/apps/${subpath}/test -> web/routes/proxyRouter.js
+# Storefront: https://{shop}/apps/${subpath}/v1/test -> web/routes/v1/proxyRouter.js
 [app_proxy]
 url = "/api/proxy"
 prefix = "apps"

@@ -10,7 +10,12 @@ Creates a Shopify app from Shopify's official Node template, with our backend st
 ## Create an app
 
 ```sh
-npx github:javed-STCI290/create-shopify-app my-app
+npx github:javed-STCI290/create-shopify-app
+```
+
+The Shopify CLI asks for the organization and app name. To skip the name question, add the name to the end of the command. Then start the app:
+
+```sh
 cd my-app
 npm run dev
 ```
@@ -30,25 +35,30 @@ Everything we add to the template is in `web/`:
 | `clients/` | Admin GraphQL client for a session or a shop |
 | `middlewares/` | Success and error responses, Joi validation, proxy signature check |
 | `webhooks/` | Webhook handlers |
-| `utils/` | GraphQL queries, helpers, Joi schemas |
+| `utils/` | GraphQL queries and mutations, metafield and metaobject names (`constants/`), helpers, Joi schemas |
 | `config/database.js` | MongoDB connection (not used until you call it) |
 
 ### Example endpoints
 
 | Request | Where it is called from |
 |---|---|
-| `GET /api/index/products?first=5` | The embedded app, which needs an admin session |
-| `GET /apps/{subpath}/test` on the storefront | The theme, through the app proxy |
-| `GET /healthcheck` | Your hosting platform, to check that the server is running |
+| `GET /api/v1/products?limit=5` | The embedded app, which needs an admin session |
+| `PATCH /api/v1/products/:id` with `title` and/or `status` | The embedded app, which needs an admin session |
+| `GET /apps/{subpath}/v1/test` on the storefront | The theme, through the app proxy |
+| `GET /api/healthcheck` | Your hosting platform, to check that the server is running |
+
+To get more products, send a cursor from the last response: `after={pageInfo.endCursor}` for the next page or `before={pageInfo.startCursor}` for the previous one.
 
 ## Common tasks
 
 ### Add an API route
 
-1. Add the GraphQL query to `utils/graphQlQueries.js`.
-2. Add a service that calls `shopifyRequest(client, QUERY, variables)`.
+1. Add the GraphQL query to `utils/queries/` or the mutation to `utils/mutations/`, in a file per resource such as `productQueries.js`.
+2. Add a service that takes `client` and calls `shopifyRequest(client, QUERY, variables)`. The controller creates the client with `getClientForSession(res.locals.shopify.session)`.
 3. Add a controller wrapped in `catchAsync` that returns `new AppSuccess(res, { data })`.
-4. Add a router and mount it in `routes/indexRouter.js`.
+4. Add a router in `routes/v1/` and mount it in `routes/v1/indexRouter.js`.
+
+For a breaking change to an existing route, add it to a new `routes/v2/` folder and mount that in `routes/indexRouter.js`. Keep `v1` working until nothing calls it.
 
 To return an error, use `throw new AppError("Message", 404)`. For mutations, also call `throwOnUserErrors`, because Shopify returns invalid input errors in a successful response.
 
@@ -64,19 +74,21 @@ Add tests to `web/__tests__/` as `*.test.js`. `productService.test.js` shows how
 ### Add a webhook
 
 1. Add a handler to `webhooks/productWebhooks.js`.
-2. Add the topic to `[[webhooks.subscriptions]]` in `shopify.app.toml`.
+2. Reinstall the app. The Shopify library subscribes every handler after an install.
+
+The `[[webhooks.subscriptions]]` block in `shopify.app.toml` is commented out on purpose. With both active, each webhook could arrive twice.
 
 Make handlers safe to run twice, because the same event can be delivered more than once.
 
-Order and customer topics contain protected customer data. Request access in the Dev Dashboard first (**Apps → your app → Settings → Access requests**), or `npm run dev` will fail.
+Order and customer topics contain protected customer data. Request access in the Dev Dashboard first (**Apps → your app → Settings → Access requests**), or Shopify will refuse the subscription.
 
 ### Add a proxy route
 
-Add it to `routes/proxyRouter.js`. The Shopify signature is already checked there. Proxy requests have no admin session, so use `getClientForShop(req.query.shop)` to call the Admin API and `req.query.logged_in_customer_id` to identify the customer.
+Add it to `routes/v1/proxyRouter.js`. The Shopify signature is already checked there. Proxy requests have no admin session, so use `getClientForShop(req.query.shop)` to call the Admin API and `req.query.logged_in_customer_id` to identify the customer.
 
 ### Call Shopify from a worker or script
 
-Use `getClientForShop(shop)`. It refreshes the access token when needed. Don't read tokens from the database yourself, because they expire after an hour.
+Use `getClientForShop(shop)` for short work such as webhooks. It refreshes the access token if needed when you call it. For jobs that can run longer than 5 minutes, use `getAutoRefreshClientForShop(shop)`, which checks the token before every request. Don't read tokens from the database yourself, because they expire after an hour.
 
 ### Use MongoDB or a `.env` file
 
@@ -100,7 +112,7 @@ Neither is active by default. `.env` files are not loaded, so install `dotenv` a
 To try local changes, run this from a folder outside the repo:
 
 ```sh
-node path/to/create-shopify-app/index.mjs test-app
+node path/to/create-shopify-app/index.mjs
 ```
 
 Changes only affect newly created apps. Once pushed to `main`, they are what `npx` uses.

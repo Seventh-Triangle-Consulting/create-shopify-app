@@ -12,11 +12,13 @@ export function installOrgPackages(appDir, configPath) {
       throw new Error(`org.config.json: no package.json in "${folder}"`);
     }
     const run = (cmd) => execSync(cmd, { cwd: dir, stdio: "inherit" });
+    // Quoted, because cmd.exe on Windows drops an unquoted "^" (express@^5 -> express@5)
+    const quote = (names) => names.map((n) => `"${n}"`).join(" ");
 
     const deps = cfg.dependencies ?? [];
     const devDeps = cfg.devDependencies ?? [];
-    if (deps.length) run(`npm install ${deps.join(" ")}`);
-    if (devDeps.length) run(`npm install --save-dev ${devDeps.join(" ")}`);
+    if (deps.length) run(`npm install ${quote(deps)}`);
+    if (devDeps.length) run(`npm install --save-dev ${quote(devDeps)}`);
 
     for (const [name, cmd] of Object.entries(cfg.scripts ?? {})) {
       run(`npm pkg set "scripts.${name}=${cmd}"`);

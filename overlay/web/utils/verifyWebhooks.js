@@ -1,5 +1,5 @@
 import { getClientForShop } from "../clients/shopifyAuth.js";
-import { GET_WEBHOOK_SUBSCRIPTIONS } from "./graphQlQueries.js";
+import { GET_WEBHOOK_SUBSCRIPTIONS } from "./queries/webhookQueries.js";
 
 /**
  * Boot-time diagnostic: query Shopify for the registered webhook subscriptions

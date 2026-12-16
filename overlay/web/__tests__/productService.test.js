@@ -1,25 +1,32 @@
 import { jest } from "@jest/globals";
+import { getProductsService, updateProductService } from "../services/productService.js";
 
-// Mock the Shopify client so the test needs no store, token or network.
+// A fake Shopify client, so the test needs no store, token or network.
 const request = jest.fn();
-jest.unstable_mockModule("../clients/shopifyAuth.js", () => ({
-  getClientForSession: () => ({ request }),
-}));
-
-// Import after the mock, otherwise the real client is loaded.
-const { getProductsService } = await import("../services/productService.js");
-
-const session = { shop: "demo.myshopify.com", accessToken: "token" };
+const client = { request };
 
 describe("getProductsService", () => {
-  test("returns the products as a plain list", async () => {
-    const product = { id: "gid://shopify/Product/1", title: "Shirt" };
-    request.mockResolvedValue({ data: { products: { edges: [{ node: product }] } } });
+  const product = { id: "gid://shopify/Product/1", title: "Shirt" };
+  const pageInfo = { hasNextPage: true, hasPreviousPage: false, startCursor: "a", endCursor: "b" };
+  const response = { data: { products: { edges: [{ node: product }], pageInfo } } };
 
-    const products = await getProductsService(session, 5);
+  test("returns the products as a plain list, with pageInfo", async () => {
+    request.mockResolvedValue(response);
 
-    expect(products).toEqual([product]);
+    const result = await getProductsService(client, { limit: 5 });
+
+    expect(result).toEqual({ products: [product], pageInfo });
     expect(request).toHaveBeenCalledWith(expect.any(String), { first: 5 });
+  });
+
+  test("uses first/after for the next page and last/before for the previous one", async () => {
+    request.mockResolvedValue(response);
+
+    await getProductsService(client, { limit: 5, after: "b" });
+    await getProductsService(client, { limit: 5, before: "a" });
+
+    expect(request).toHaveBeenNthCalledWith(1, expect.any(String), { first: 5, after: "b" });
+    expect(request).toHaveBeenNthCalledWith(2, expect.any(String), { last: 5, before: "a" });
   });
 
   test("turns a Shopify GraphQL error into a 502", async () => {
@@ -27,9 +34,31 @@ describe("getProductsService", () => {
       body: { errors: { graphQLErrors: [{ message: "Field 'x' doesn't exist" }] } },
     });
 
-    await expect(getProductsService(session, 5)).rejects.toMatchObject({
+    await expect(getProductsService(client, { limit: 5 })).rejects.toMatchObject({
       statusCode: 502,
       message: "Field 'x' doesn't exist",
+    });
+  });
+});
+
+describe("updateProductService", () => {
+  test("sends the Shopify ID and the changes, and returns the product", async () => {
+    const product = { id: "gid://shopify/Product/1", title: "New title" };
+    request.mockResolvedValue({ data: { productUpdate: { product, userErrors: [] } } });
+
+    const result = await updateProductService(client, "1", { title: "New title" });
+
+    expect(result).toEqual(product);
+    expect(request).toHaveBeenCalledWith(expect.any(String), { product });
+  });
+
+  test("turns Shopify userErrors into a 400", async () => {
+    const userErrors = [{ field: ["title"], message: "Title can't be blank" }];
+    request.mockResolvedValue({ data: { productUpdate: { product: null, userErrors } } });
+
+    await expect(updateProductService(client, "1", { title: "" })).rejects.toMatchObject({
+      statusCode: 400,
+      errors: [{ field: "title", message: "Title can't be blank" }],
     });
   });
 });
