@@ -70,7 +70,7 @@ cd web
 npm test
 ```
 
-Add tests to `web/__tests__/` as `*.test.js`. `productService.test.js` shows how to test a service without a real store.
+Add tests to `web/__tests__/` as `*.test.js`, in a folder that matches the file you are testing (`services/`, `controllers/`, `clients/`, `utils/`). `productService.test.js` shows how to test a service without a real store, and `productController.test.js` shows how to mock imported files with `jest.unstable_mockModule`.
 
 ### Add a webhook
 

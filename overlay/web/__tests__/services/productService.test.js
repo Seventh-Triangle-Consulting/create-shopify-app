@@ -1,5 +1,9 @@
 import { jest } from "@jest/globals";
-import { getProductsService, updateProductService } from "../services/productService.js";
+import {
+  createProductService,
+  getProductsService,
+  updateProductService,
+} from "../../services/productService.js";
 
 // A fake Shopify client, so the test needs no store, token or network.
 const request = jest.fn();
@@ -37,6 +41,42 @@ describe("getProductsService", () => {
     await expect(getProductsService(client, { limit: 5 })).rejects.toMatchObject({
       statusCode: 502,
       message: "Field 'x' doesn't exist",
+    });
+  });
+});
+
+describe("createProductService", () => {
+  const body = {
+    title: "Shirt",
+    options: [{ name: "Size", values: ["S"] }],
+    variants: [{ options: { Size: "S" }, price: 10 }],
+  };
+
+  test("sends the product as input, and returns it with variants as a plain list", async () => {
+    const product = { id: "gid://shopify/Product/1", title: "Shirt" };
+    const variant = { id: "gid://shopify/ProductVariant/1", title: "S" };
+    const created = { ...product, variants: { nodes: [variant] } };
+    request.mockResolvedValue({ data: { productSet: { product: created, userErrors: [] } } });
+
+    const result = await createProductService(client, body);
+
+    expect(result).toEqual({ ...product, variants: [variant] });
+    // The full mapping is tested in utils/helpers.test.js.
+    expect(request).toHaveBeenCalledWith(expect.any(String), {
+      input: expect.objectContaining({
+        title: "Shirt",
+        productOptions: [{ name: "Size", values: [{ name: "S" }] }],
+      }),
+    });
+  });
+
+  test("turns Shopify userErrors into a 400", async () => {
+    const userErrors = [{ field: ["input", "title"], message: "Title can't be blank" }];
+    request.mockResolvedValue({ data: { productSet: { product: null, userErrors } } });
+
+    await expect(createProductService(client, body)).rejects.toMatchObject({
+      statusCode: 400,
+      errors: [{ field: "input.title", message: "Title can't be blank" }],
     });
   });
 });
