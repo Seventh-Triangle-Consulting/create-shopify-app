@@ -91,9 +91,13 @@ Add it to `routes/v1/proxyRouter.js`. The Shopify signature is already checked t
 
 Use `getClientForShop(shop)` for short work such as webhooks. It refreshes the access token if needed when you call it. For jobs that can run longer than 5 minutes, use `getAutoRefreshClientForShop(shop)`, which checks the token before every request. Don't read tokens from the database yourself, because they expire after an hour.
 
-### Use MongoDB or a `.env` file
+### Add environment variables
 
-Neither is active by default. `.env` files are not loaded, so install `dotenv` and load it at the top of `shopify.js`. Then set `MONGO_URI` and call `connectDB()` in `web/index.js`.
+Copy `web/.env.example` to `web/.env` and add your values. `shopify.js` loads it. Values already set by the Shopify CLI or your hosting platform are kept, so during `npm run dev` you don't need to fill in the Shopify ones.
+
+### Use MongoDB
+
+It isn't connected by default. Set `MONGO_URI` in `web/.env` and call `connectDB()` in `web/index.js`.
 
 ## Before you deploy
 

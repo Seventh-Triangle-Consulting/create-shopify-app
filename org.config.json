@@ -1,6 +1,7 @@
 {
   "web": {
     "dependencies": [
+      "dotenv",
       "joi",
       "mongoose",
       "@shopify/shopify-app-express@^8.0.8",

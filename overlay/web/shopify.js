@@ -3,7 +3,8 @@ import { shopifyApp } from "@shopify/shopify-app-express";
 import { SQLiteSessionStorage } from "@shopify/shopify-app-session-storage-sqlite";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-
+import * as dotenv from "dotenv";
+dotenv.config({ quiet: true });
 // Org: replaces the template's shopify.js (copied over it by create-shopify-app).
 // Requires @shopify/shopify-app-express 8+ / @shopify/shopify-api 15+ (see org.config.json).
 
