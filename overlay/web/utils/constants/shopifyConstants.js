@@ -19,6 +19,16 @@ export const PRODUCT_METAFIELDS = {
   },
 };
 
+// Resources POST /api/v1/metafields can write to: ownerType -> Shopify GID type.
+// Writing a metafield needs the write scope of its resource. These need only
+// write_products, which the app already has. To add customers or orders, add
+// write_customers / write_orders and request protected customer data access.
+export const METAFIELD_OWNER_TYPES = {
+  PRODUCT: "Product",
+  PRODUCT_VARIANT: "ProductVariant",
+  COLLECTION: "Collection",
+};
+
 export const METAOBJECTS = {
   // Created by this app: type starts with "$app:"
   SIZE_CHART: {
