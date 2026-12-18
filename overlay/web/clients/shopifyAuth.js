@@ -25,22 +25,13 @@ const getValidSession = (shop) => {
 
 /**
  * Admin GraphQL client for a shop, for code that runs outside an admin request
- * (no `res.locals.shopify.session`), such as webhooks and proxy routes.
+ * (no `res.locals.shopify.session`), such as webhooks, proxy routes and workers.
  *
- * Checks the token once, here, and refreshes it if it expires within 5 minutes.
- * Use it for short work: the client may stop working after 5 minutes.
+ * Checks the token before every request and refreshes it when needed, so one
+ * client keeps working however long the job runs. Costs one session read from
+ * the database per request.
  */
 export const getClientForShop = async (shop) => {
-  const session = await getValidSession(shop);
-  return shopifyClient(session.shop, session.accessToken);
-};
-
-/**
- * Same as getClientForShop, but checks the token before every request, so one
- * client keeps working however long the job runs. Use it for background jobs and
- * workers. Costs one session read from the database per request.
- */
-export const getAutoRefreshClientForShop = async (shop) => {
   await getValidSession(shop); // fail straight away if the app isn't installed
 
   return {

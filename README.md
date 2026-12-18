@@ -31,9 +31,9 @@ Most of what we add to the template is in `web/`. The app proxy settings and the
 | Path | Purpose |
 |---|---|
 | `shopify.js` | Shopify setup: API version, sessions, expiring tokens |
-| `routes/` → `controllers/` → `services/` | API code, with a product example |
+| `routes/` → `controllers/` → `services/` | API code, with product and metafield examples |
 | `clients/` | Admin GraphQL client for a session or a shop |
-| `middlewares/` | Success and error responses, Joi validation, proxy signature check |
+| `middlewares/` | Success and error responses, Joi validation, proxy signature check, JSON parser for other services' webhooks |
 | `webhooks/` | Webhook handlers |
 | `utils/` | GraphQL queries and mutations, metafield and metaobject names (`constants/`), helpers, Joi schemas |
 | `config/database.js` | MongoDB connection (not used until you call it) |
@@ -90,7 +90,7 @@ Add it to `routes/v1/proxyRouter.js`. The Shopify signature is already checked t
 
 ### Call Shopify from a worker or script
 
-Use `getClientForShop(shop)` for short work such as webhooks. It refreshes the access token if needed when you call it. For jobs that can run longer than 5 minutes, use `getAutoRefreshClientForShop(shop)`, which checks the token before every request. Don't read tokens from the database yourself, because they expire after an hour.
+Use `getClientForShop(shop)` anywhere there is no admin session, such as webhooks, proxy routes and workers. It checks the access token before every request and refreshes it when needed, so one client works however long the job runs. Don't read tokens from the database yourself, because they expire after an hour.
 
 ### Add environment variables
 
