@@ -29,6 +29,9 @@ export function patchIndex(appDir) {
   let src = fs.readFileSync(file, "utf8");
   if (src.includes("./middlewares/globalErrorHandler.js")) return; // already patched
 
+  // The template's type checking flags our untyped org code, so turn it off.
+  src = src.replace(/^\/\/ @ts-check\r?\n/, "");
+
   src = insert(
     src,
     `import PrivacyWebhookHandlers from "./privacy.js";`,
@@ -128,7 +131,7 @@ export function patchToml(appDir) {
   const subpath = path.basename(appDir).toLowerCase().replace(/[^a-z0-9_-]/g, "-").slice(0, 30);
   if (!/^\[app_proxy\]/m.test(src)) {
     src += `
-# Storefront: https://{shop}/apps/${subpath}/v1/test -> web/routes/v1/proxyRouter.js
+# Storefront: https://{shop}/apps/${subpath}/v1/test -> web/routes/v1/v1ProxyRouter.js
 [app_proxy]
 url = "/api/proxy"
 prefix = "apps"

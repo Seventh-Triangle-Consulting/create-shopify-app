@@ -13,7 +13,7 @@ Creates a Shopify app from Shopify's official Node template, with our backend st
 npx github:javed-STCI290/create-shopify-app
 ```
 
-The Shopify CLI asks for the organization and app name. To skip the name question, add the name to the end of the command. Then start the app:
+The script asks for the app name, then the Shopify CLI asks for the organization. To skip the name question, add the name to the end of the command. Names containing "shopify" are refused before anything is created, because Shopify doesn't allow them. If the Shopify CLI fails, the folder it started is removed. Then start the app:
 
 ```sh
 cd my-app
@@ -38,6 +38,8 @@ Most of what we add to the template is in `web/`. The app proxy settings and the
 | `utils/` | GraphQL queries and mutations, metafield and metaobject names (`constants/`), helpers, Joi schemas |
 | `config/database.js` | MongoDB connection (not used until you call it) |
 
+At the app root, `CLAUDE.md` tells AI coding tools how the app is built and the rules to follow. `AGENTS.md` points other tools (Codex, Cursor) to it. Fill in the `[APP]` sections for your app; change `[ORG]` sections in this repo's `overlay/CLAUDE.md`, so every app gets the change.
+
 ### Example endpoints
 
 | Request | Where it is called from |
@@ -58,7 +60,7 @@ To get more products, send a cursor from the last response: `after={pageInfo.end
 1. Add the GraphQL query to `utils/queries/` or the mutation to `utils/mutations/`, in a file per resource such as `productQueries.js`.
 2. Add a service that takes `client` and calls `shopifyRequest(client, QUERY, variables)`. The controller creates the client with `getClientForSession(res.locals.shopify.session)`.
 3. Add a controller wrapped in `catchAsync` that returns `new AppSuccess(res, { data })`.
-4. Add a router in `routes/v1/` and mount it in `routes/v1/indexRouter.js`.
+4. Add a router in `routes/v1/` and mount it in `routes/v1/v1IndexRouter.js`.
 
 For a breaking change to an existing route, add it to a new `routes/v2/` folder and mount that in `routes/indexRouter.js`. Keep `v1` working until nothing calls it.
 
@@ -86,7 +88,7 @@ Order and customer topics contain protected customer data. Request access in the
 
 ### Add a proxy route
 
-Add it to `routes/v1/proxyRouter.js`. The Shopify signature is already checked there. Proxy requests have no admin session, so use `getClientForShop(req.query.shop)` to call the Admin API and `req.query.logged_in_customer_id` to identify the customer.
+Add it to `routes/v1/v1ProxyRouter.js`. The Shopify signature is already checked there. Proxy requests have no admin session, so use `getClientForShop(req.query.shop)` to call the Admin API and `req.query.logged_in_customer_id` to identify the customer.
 
 ### Call Shopify from a worker or script
 
@@ -111,7 +113,7 @@ It isn't connected by default. Set `MONGO_URI` in `web/.env` and call `connectDB
 | File | What it does |
 |---|---|
 | `index.mjs` | Runs the Shopify CLI, then the steps below |
-| `overlay/` | Files copied over the generated app |
+| `overlay/` | Files copied over the generated app, including `CLAUDE.md` and `AGENTS.md` |
 | `patch.mjs` | Edits the generated `web/index.js` and `shopify.app.toml` |
 | `packages.mjs`, `org.config.json` | Packages, scripts and `package.json` fields to add |
 

@@ -1,7 +1,7 @@
 import express from "express";
 import AppError from "../middlewares/appError.js";
 import { verifyProxy } from "../middlewares/verifyProxy.js";
-import v1ProxyRouter from "./v1/proxyRouter.js";
+import v1ProxyRouter from "./v1/v1ProxyRouter.js";
 
 // Storefront requests via Shopify's app proxy ([app_proxy] in shopify.app.toml):
 //   https://{shop}/apps/{subpath}/v1/test  ->  /api/proxy/v1/test
