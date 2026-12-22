@@ -141,3 +141,12 @@ subpath = "${subpath}"
 
   fs.writeFileSync(file, src);
 }
+
+// Put our guide (app-readme.md) above Shopify's README, separated by a line.
+export function patchReadme(appDir, guidePath) {
+  const file = path.join(appDir, "README.md");
+  const guide = fs.readFileSync(guidePath, "utf8").trimEnd();
+  const shopify = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  if (shopify.includes("Added by create-shopify-app")) return; // already added
+  fs.writeFileSync(file, shopify.trim() ? `${guide}\n\n---\n\n${shopify}` : `${guide}\n`);
+}

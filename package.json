@@ -3,5 +3,5 @@
   "version": "1.0.0",
   "type": "module",
   "bin": { "create-shopify-app": "./index.mjs" },
-  "files": ["index.mjs", "patch.mjs", "packages.mjs", "org.config.json", "overlay"]
+  "files": ["index.mjs", "patch.mjs", "packages.mjs", "org.config.json", "overlay", "app-readme.md"]
 }

@@ -3,7 +3,7 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { patchIndex, patchToml } from "./patch.mjs";
+import { patchIndex, patchReadme, patchToml } from "./patch.mjs";
 import { installOrgPackages } from "./packages.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -123,6 +123,14 @@ step(
   "patching shopify.app.toml",
   `web/index.js is patched, but shopify.app.toml is not (no app proxy and no\nwrite_app_proxy scope).`,
   () => patchToml(appDir),
+);
+
+// Our guide on top of Shopify's README
+step(
+  "adding the org guide to README.md",
+  "The org code and patches are in place, but README.md is unchanged and the org\n" +
+    "packages are not installed yet.",
+  () => patchReadme(appDir, path.join(here, "app-readme.md")),
 );
 
 // 5. Install npm packages the org code needs (empty for now)
