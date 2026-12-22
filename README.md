@@ -10,7 +10,7 @@ Creates a Shopify app from Shopify's official Node template, with our backend st
 ## Create an app
 
 ```sh
-npx github:javed-STCI290/create-shopify-app
+npx github:<org-name>/create-shopify-app
 ```
 
 The Shopify CLI asks for the organization and app name. To skip the name question, add the name to the end of the command: it is checked before anything is created (no "shopify" in it, because Shopify doesn't allow it). If the Shopify CLI fails, for example because Shopify refuses the name, the folder it started is removed. Then start the app:
